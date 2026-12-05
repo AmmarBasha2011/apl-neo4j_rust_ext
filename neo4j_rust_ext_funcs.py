@@ -1,0 +1,242 @@
+"""مولّد تلقائياً — مكتبة neo4j_rust_ext لـ APL.
+
+مكتبة neo4j للغة APL.
+
+كل الأسماء وُلّدت آلياً من معرّفات الحزمة الحقيقية neo4j، وتُرجم كل اسم إلى مسار
+Python كامل. كل عنصر يشير إلى كائن Python حقيقي في الحزمة.
+"""
+
+import re
+
+NEO4J_RUST_EXT_FUNCS = {
+    "نيو_4_ج_ابي_اسينك_بوكمارك_ماناجير": "neo4j.api.AsyncBookmarkManager",
+    "نيو_4_ج_ابي_اسينك_بوكمارك_ماناجير_جلب_بوكماركس": "neo4j.api.AsyncBookmarkManager.get_bookmarks",
+    "نيو_4_ج_ابي_اسينك_بوكمارك_ماناجير_حدّث_بوكماركس": "neo4j.api.AsyncBookmarkManager.update_bookmarks",
+    "نيو_4_ج_ابي_اوث": "neo4j.api.Auth",
+    "نيو_4_ج_ابي_باسيك_اوث": "neo4j.api.basic_auth",
+    "نيو_4_ج_ابي_بوكمارك_ماناجير": "neo4j.api.BookmarkManager",
+    "نيو_4_ج_ابي_بوكمارك_ماناجير_جلب_بوكماركس": "neo4j.api.BookmarkManager.get_bookmarks",
+    "نيو_4_ج_ابي_بوكمارك_ماناجير_حدّث_بوكماركس": "neo4j.api.BookmarkManager.update_bookmarks",
+    "نيو_4_ج_ابي_بوكماركس": "neo4j.api.Bookmarks",
+    "نيو_4_ج_ابي_بوكماركس_فروم_راو_قيم": "neo4j.api.Bookmarks.from_raw_values",
+    "نيو_4_ج_ابي_بيرير_اوث": "neo4j.api.bearer_auth",
+    "نيو_4_ج_ابي_سيرفير_معلومات": "neo4j.api.ServerInfo",
+    "نيو_4_ج_ابي_سيرفير_معلومات_حدّث": "neo4j.api.ServerInfo.update",
+    "نيو_4_ج_ابي_كوستوم_اوث": "neo4j.api.custom_auth",
+    "نيو_4_ج_ابي_كيربيروس_اوث": "neo4j.api.kerberos_auth",
+    "نيو_4_ج_جراف_جراف": "neo4j.graph.Graph",
+    "نيو_4_ج_جراف_جراف_ريلاتيونشيب_نوع": "neo4j.graph.Graph.relationship_type",
+    "نيو_4_ج_جراف_ريلاتيونشيب": "neo4j.graph.Relationship",
+    "نيو_4_ج_جراف_مسار": "neo4j.graph.Path",
+    "نيو_4_ج_جراف_نود": "neo4j.graph.Node",
+    "نيو_4_ج_جراف_ينتيتي": "neo4j.graph.Entity",
+    "نيو_4_ج_جراف_ينتيتي_جلب": "neo4j.graph.Entity.get",
+    "نيو_4_ج_جراف_ينتيتي_ضبط_عرض": "neo4j.graph.EntitySetView",
+    "نيو_4_ج_جراف_ينتيتي_عناصر": "neo4j.graph.Entity.items",
+    "نيو_4_ج_جراف_ينتيتي_قيم": "neo4j.graph.Entity.values",
+    "نيو_4_ج_جراف_ينتيتي_مفاتيح": "neo4j.graph.Entity.keys",
+    "نيو_4_ج_ديبوج_واتش": "neo4j.debug.watch",
+    "نيو_4_ج_ديبوج_واتشير": "neo4j.debug.Watcher",
+    "نيو_4_ج_ديبوج_واتشير_إيقاف": "neo4j.debug.Watcher.stop",
+    "نيو_4_ج_ديبوج_واتشير_واتش": "neo4j.debug.Watcher.watch",
+    "نيو_4_ج_سباتيال_WGS_84_بوينت": "neo4j.spatial.WGS84Point",
+    "نيو_4_ج_سباتيال_بوينت": "neo4j.spatial.Point",
+    "نيو_4_ج_سباتيال_كارتيسيان_بوينت": "neo4j.spatial.CartesianPoint",
+    "نيو_4_ج_فيكتور_فيكتور": "neo4j.vector.Vector",
+    "نيو_4_ج_فيكتور_فيكتور_D_نوع": "neo4j.vector.VectorDType",
+    "نيو_4_ج_فيكتور_فيكتور_إلى_بيارو": "neo4j.vector.Vector.to_pyarrow",
+    "نيو_4_ج_فيكتور_فيكتور_إلى_ناتيف": "neo4j.vector.Vector.to_native",
+    "نيو_4_ج_فيكتور_فيكتور_إلى_نومبي": "neo4j.vector.Vector.to_numpy",
+    "نيو_4_ج_فيكتور_فيكتور_راو": "neo4j.vector.Vector.raw",
+    "نيو_4_ج_فيكتور_فيكتور_ضبط_راو": "neo4j.vector.Vector.set_raw",
+    "نيو_4_ج_فيكتور_فيكتور_فروم_بايتات": "neo4j.vector.Vector.from_bytes",
+    "نيو_4_ج_فيكتور_فيكتور_فروم_بيارو": "neo4j.vector.Vector.from_pyarrow",
+    "نيو_4_ج_فيكتور_فيكتور_فروم_ناتيف": "neo4j.vector.Vector.from_native",
+    "نيو_4_ج_فيكتور_فيكتور_فروم_نومبي": "neo4j.vector.Vector.from_numpy",
+    "نيو_4_ج_فيكتور_فيكتور_ينديان": "neo4j.vector.VectorEndian",
+    "نيو_4_ج_وارنينجس_بريفيو_وارنينج": "neo4j.warnings.PreviewWarning",
+    "نيو_4_ج_وارنينجس_نيو_4_ج_ديبريكاتيون_وارنينج": "neo4j.warnings.Neo4jDeprecationWarning",
+    "نيو_4_ج_وارنينجس_نيو_4_ج_وارنينج": "neo4j.warnings.Neo4jWarning",
+    "نيو_4_ج_وقت_تاريخ": "neo4j.time.Date",
+    "نيو_4_ج_وقت_تاريخ_أيام_ين_سنة": "neo4j.time.Date.days_in_year",
+    "نيو_4_ج_وقت_تاريخ_أيام_ين_شهر": "neo4j.time.Date.days_in_month",
+    "نيو_4_ج_وقت_تاريخ_إلى_ترتيبي": "neo4j.time.Date.to_ordinal",
+    "نيو_4_ج_وقت_تاريخ_إلى_كلوك_وقت": "neo4j.time.Date.to_clock_time",
+    "نيو_4_ج_وقت_تاريخ_إلى_ناتيف": "neo4j.time.Date.to_native",
+    "نيو_4_ج_وقت_تاريخ_بارس": "neo4j.time.Date.parse",
+    "نيو_4_ج_وقت_تاريخ_تودي": "neo4j.time.Date.today",
+    "نيو_4_ج_وقت_تاريخ_ريبلاك": "neo4j.time.Date.replace",
+    "نيو_4_ج_وقت_تاريخ_فروم_ترتيبي": "neo4j.time.Date.from_ordinal",
+    "نيو_4_ج_وقت_تاريخ_فروم_تيميستامب": "neo4j.time.Date.from_timestamp",
+    "نيو_4_ج_وقت_تاريخ_فروم_كلوك_وقت": "neo4j.time.Date.from_clock_time",
+    "نيو_4_ج_وقت_تاريخ_فروم_ناتيف": "neo4j.time.Date.from_native",
+    "نيو_4_ج_وقت_تاريخ_فروم_يسو_فورمات": "neo4j.time.Date.from_iso_format",
+    "نيو_4_ج_وقت_تاريخ_هل_ليب_سنة": "neo4j.time.Date.is_leap_year",
+    "نيو_4_ج_وقت_تاريخ_وتك_تودي": "neo4j.time.Date.utc_today",
+    "نيو_4_ج_وقت_تاريخ_وتك_فروم_تيميستامب": "neo4j.time.Date.utc_from_timestamp",
+    "نيو_4_ج_وقت_تاريخ_وقت_صف": "neo4j.time.Date.time_tuple",
+    "نيو_4_ج_وقت_تاريخ_ووقت": "neo4j.time.DateTime",
+    "نيو_4_ج_وقت_تاريخ_ووقت_إلى_ترتيبي": "neo4j.time.DateTime.to_ordinal",
+    "نيو_4_ج_وقت_تاريخ_ووقت_إلى_كلوك_وقت": "neo4j.time.DateTime.to_clock_time",
+    "نيو_4_ج_وقت_تاريخ_ووقت_إلى_ناتيف": "neo4j.time.DateTime.to_native",
+    "نيو_4_ج_وقت_تاريخ_ووقت_اس_تيميزون": "neo4j.time.DateTime.as_timezone",
+    "نيو_4_ج_وقت_تاريخ_ووقت_بارس": "neo4j.time.DateTime.parse",
+    "نيو_4_ج_وقت_تاريخ_ووقت_تاريخ": "neo4j.time.DateTime.date",
+    "نيو_4_ج_وقت_تاريخ_ووقت_تزنام": "neo4j.time.DateTime.tzname",
+    "نيو_4_ج_وقت_تاريخ_ووقت_تيميتز": "neo4j.time.DateTime.timetz",
+    "نيو_4_ج_وقت_تاريخ_ووقت_دست": "neo4j.time.DateTime.dst",
+    "نيو_4_ج_وقت_تاريخ_ووقت_ريبلاك": "neo4j.time.DateTime.replace",
+    "نيو_4_ج_وقت_تاريخ_ووقت_فروم_ترتيبي": "neo4j.time.DateTime.from_ordinal",
+    "نيو_4_ج_وقت_تاريخ_ووقت_فروم_تيميستامب": "neo4j.time.DateTime.from_timestamp",
+    "نيو_4_ج_وقت_تاريخ_ووقت_فروم_كلوك_وقت": "neo4j.time.DateTime.from_clock_time",
+    "نيو_4_ج_وقت_تاريخ_ووقت_فروم_ناتيف": "neo4j.time.DateTime.from_native",
+    "نيو_4_ج_وقت_تاريخ_ووقت_فروم_يسو_فورمات": "neo4j.time.DateTime.from_iso_format",
+    "نيو_4_ج_وقت_تاريخ_ووقت_كومبين": "neo4j.time.DateTime.combine",
+    "نيو_4_ج_وقت_تاريخ_ووقت_نو": "neo4j.time.DateTime.now",
+    "نيو_4_ج_وقت_تاريخ_ووقت_وتك_فروم_تيميستامب": "neo4j.time.DateTime.utc_from_timestamp",
+    "نيو_4_ج_وقت_تاريخ_ووقت_وتك_نو": "neo4j.time.DateTime.utc_now",
+    "نيو_4_ج_وقت_تاريخ_ووقت_وتك_وفسيت": "neo4j.time.DateTime.utc_offset",
+    "نيو_4_ج_وقت_تاريخ_ووقت_وتك_وقت_صف": "neo4j.time.DateTime.utc_time_tuple",
+    "نيو_4_ج_وقت_تاريخ_ووقت_وقت": "neo4j.time.DateTime.time",
+    "نيو_4_ج_وقت_تاريخ_ووقت_وقت_صف": "neo4j.time.DateTime.time_tuple",
+    "نيو_4_ج_وقت_تاريخ_ووقت_ويكدي": "neo4j.time.DateTime.weekday",
+    "نيو_4_ج_وقت_تاريخ_ووقت_يسو_فورمات": "neo4j.time.DateTime.iso_format",
+    "نيو_4_ج_وقت_تاريخ_ووقت_يسو_كاليندار": "neo4j.time.DateTime.iso_calendar",
+    "نيو_4_ج_وقت_تاريخ_ووقت_يسو_ويكدي": "neo4j.time.DateTime.iso_weekday",
+    "نيو_4_ج_وقت_تاريخ_ويكدي": "neo4j.time.Date.weekday",
+    "نيو_4_ج_وقت_تاريخ_يسو_فورمات": "neo4j.time.Date.iso_format",
+    "نيو_4_ج_وقت_تاريخ_يسو_كاليندار": "neo4j.time.Date.iso_calendar",
+    "نيو_4_ج_وقت_تاريخ_يسو_ويكدي": "neo4j.time.Date.iso_weekday",
+    "نيو_4_ج_وقت_دوراتيون": "neo4j.time.Duration",
+    "نيو_4_ج_وقت_دوراتيون_فروم_يسو_فورمات": "neo4j.time.Duration.from_iso_format",
+    "نيو_4_ج_وقت_دوراتيون_فروميسوفورمات": "neo4j.time.Duration.fromisoformat",
+    "نيو_4_ج_وقت_دوراتيون_يسو_فورمات": "neo4j.time.Duration.iso_format",
+    "نيو_4_ج_وقت_وقت": "neo4j.time.Time",
+    "نيو_4_ج_وقت_وقت_إلى_كلوك_وقت": "neo4j.time.Time.to_clock_time",
+    "نيو_4_ج_وقت_وقت_إلى_ناتيف": "neo4j.time.Time.to_native",
+    "نيو_4_ج_وقت_وقت_تزنام": "neo4j.time.Time.tzname",
+    "نيو_4_ج_وقت_وقت_دست": "neo4j.time.Time.dst",
+    "نيو_4_ج_وقت_وقت_ريبلاك": "neo4j.time.Time.replace",
+    "نيو_4_ج_وقت_وقت_فروم_تيكس": "neo4j.time.Time.from_ticks",
+    "نيو_4_ج_وقت_وقت_فروم_كلوك_وقت": "neo4j.time.Time.from_clock_time",
+    "نيو_4_ج_وقت_وقت_فروم_ناتيف": "neo4j.time.Time.from_native",
+    "نيو_4_ج_وقت_وقت_فروم_يسو_فورمات": "neo4j.time.Time.from_iso_format",
+    "نيو_4_ج_وقت_وقت_نو": "neo4j.time.Time.now",
+    "نيو_4_ج_وقت_وقت_وتك_نو": "neo4j.time.Time.utc_now",
+    "نيو_4_ج_وقت_وقت_وتك_وفسيت": "neo4j.time.Time.utc_offset",
+    "نيو_4_ج_وقت_وقت_يسو_فورمات": "neo4j.time.Time.iso_format",
+    "نيو_4_ج_يكسيبتيونس_اقرأ_سيرفيك_ونافيلابل": "neo4j.exceptions.ReadServiceUnavailable",
+    "نيو_4_ج_يكسيبتيونس_اكتب_سيرفيك_ونافيلابل": "neo4j.exceptions.WriteServiceUnavailable",
+    "نيو_4_ج_يكسيبتيونس_اوث_خطأ": "neo4j.exceptions.AuthError",
+    "نيو_4_ج_يكسيبتيونس_اوث_كونفيجوراتيون_خطأ": "neo4j.exceptions.AuthConfigurationError",
+    "نيو_4_ج_يكسيبتيونس_بروكين_ريكورد_خطأ": "neo4j.exceptions.BrokenRecordError",
+    "نيو_4_ج_يكسيبتيونس_ترانساكتيون_خطأ": "neo4j.exceptions.TransactionError",
+    "نيو_4_ج_يكسيبتيونس_ترانساكتيون_نيستينج_خطأ": "neo4j.exceptions.TransactionNestingError",
+    "نيو_4_ج_يكسيبتيونس_ترانسينت_خطأ": "neo4j.exceptions.TransientError",
+    "نيو_4_ج_يكسيبتيونس_توكين_منتهي": "neo4j.exceptions.TokenExpired",
+    "نيو_4_ج_يكسيبتيونس_جقل_خطأ": "neo4j.exceptions.GqlError",
+    "نيو_4_ج_يكسيبتيونس_جقل_خطأ_جد_حسب_جقل_ستاتوس": "neo4j.exceptions.GqlError.find_by_gql_status",
+    "نيو_4_ج_يكسيبتيونس_جقل_خطأ_كلاسيفيكاتيون": "neo4j.exceptions.GqlErrorClassification",
+    "نيو_4_ج_يكسيبتيونس_داتاباس_خطأ": "neo4j.exceptions.DatabaseError",
+    "نيو_4_ج_يكسيبتيونس_داتاباس_ونافيلابل": "neo4j.exceptions.DatabaseUnavailable",
+    "نيو_4_ج_يكسيبتيونس_دريفير_خطأ": "neo4j.exceptions.DriverError",
+    "نيو_4_ج_يكسيبتيونس_دريفير_خطأ_هل_ريتريابل": "neo4j.exceptions.DriverError.is_retryable",
+    "نيو_4_ج_يكسيبتيونس_راوتينج_سيرفيك_ونافيلابل": "neo4j.exceptions.RoutingServiceUnavailable",
+    "نيو_4_ج_يكسيبتيونس_سيرتيفيكات_كونفيجوراتيون_خطأ": "neo4j.exceptions.CertificateConfigurationError",
+    "نيو_4_ج_يكسيبتيونس_سيرفيك_ونافيلابل": "neo4j.exceptions.ServiceUnavailable",
+    "نيو_4_ج_يكسيبتيونس_سيرفيك_ونافيلابل_هل_ريتريابل": "neo4j.exceptions.ServiceUnavailable.is_retryable",
+    "نيو_4_ج_يكسيبتيونس_سيسيون_خطأ": "neo4j.exceptions.SessionError",
+    "نيو_4_ج_يكسيبتيونس_سيسيون_منتهي": "neo4j.exceptions.SessionExpired",
+    "نيو_4_ج_يكسيبتيونس_سيسيون_منتهي_هل_ريتريابل": "neo4j.exceptions.SessionExpired.is_retryable",
+    "نيو_4_ج_يكسيبتيونس_سيفير_سينتاكس_خطأ": "neo4j.exceptions.CypherSyntaxError",
+    "نيو_4_ج_يكسيبتيونس_سيفير_نوع_خطأ": "neo4j.exceptions.CypherTypeError",
+    "نيو_4_ج_يكسيبتيونس_فوربيدين": "neo4j.exceptions.Forbidden",
+    "نيو_4_ج_يكسيبتيونس_فوربيدين_عند_اقرأ_فقط_داتاباس": "neo4j.exceptions.ForbiddenOnReadOnlyDatabase",
+    "نيو_4_ج_يكسيبتيونس_كلينت_خطأ": "neo4j.exceptions.ClientError",
+    "نيو_4_ج_يكسيبتيونس_كونسترينت_خطأ": "neo4j.exceptions.ConstraintError",
+    "نيو_4_ج_يكسيبتيونس_كونفيجوراتيون_خطأ": "neo4j.exceptions.ConfigurationError",
+    "نيو_4_ج_يكسيبتيونس_كونيكتيون_اكويسيتيون_مهلة_خطأ": "neo4j.exceptions.ConnectionAcquisitionTimeoutError",
+    "نيو_4_ج_يكسيبتيونس_كونيكتيون_بول_خطأ": "neo4j.exceptions.ConnectionPoolError",
+    "نيو_4_ج_يكسيبتيونس_نتيجة_خطأ": "neo4j.exceptions.ResultError",
+    "نيو_4_ج_يكسيبتيونس_نتيجة_فيليد_خطأ": "neo4j.exceptions.ResultFailedError",
+    "نيو_4_ج_يكسيبتيونس_نتيجة_كونسوميد_خطأ": "neo4j.exceptions.ResultConsumedError",
+    "نيو_4_ج_يكسيبتيونس_نتيجة_نوت_سينجل_خطأ": "neo4j.exceptions.ResultNotSingleError",
+    "نيو_4_ج_يكسيبتيونس_نوت_A_ليدير": "neo4j.exceptions.NotALeader",
+    "نيو_4_ج_يكسيبتيونس_نيو_4_ج_خطأ": "neo4j.exceptions.Neo4jError",
+    "نيو_4_ج_يكسيبتيونس_نيو_4_ج_خطأ_هل_ريتريابل": "neo4j.exceptions.Neo4jError.is_retryable",
+    "نيو_4_ج_يكسيبتيونس_ونسوبورتيد_سيرفير_ضرب": "neo4j.exceptions.UnsupportedServerProduct",
+    "نيو_4_ج_يكسيبتيونس_ينكومبليت_كوميت": "neo4j.exceptions.IncompleteCommit",
+    "نيو_4_ج_يكسيبتيونس_ينكومبليت_كوميت_هل_ريتريابل": "neo4j.exceptions.IncompleteCommit.is_retryable",
+}
+
+NEO4J_RUST_EXT_CONSTS = {
+    "نيو_4_ج_READ_اكسيس": "neo4j.READ_ACCESS",
+    "نيو_4_ج_WRITE_اكسيس": "neo4j.WRITE_ACCESS",
+    "نيو_4_ج_ابي_READ_اكسيس": "neo4j.api.READ_ACCESS",
+    "نيو_4_ج_ابي_URI_ستشيم_BOLT": "neo4j.api.URI_SCHEME_BOLT",
+    "نيو_4_ج_ابي_URI_ستشيم_BOLT_SELF_سيجنيد_سيرتيفيكات": "neo4j.api.URI_SCHEME_BOLT_SELF_SIGNED_CERTIFICATE",
+    "نيو_4_ج_ابي_URI_ستشيم_BOLT_راوتينج": "neo4j.api.URI_SCHEME_BOLT_ROUTING",
+    "نيو_4_ج_ابي_URI_ستشيم_BOLT_سيكور": "neo4j.api.URI_SCHEME_BOLT_SECURE",
+    "نيو_4_ج_ابي_URI_ستشيم_HTTP": "neo4j.api.URI_SCHEME_HTTP",
+    "نيو_4_ج_ابي_URI_ستشيم_HTTPS": "neo4j.api.URI_SCHEME_HTTPS",
+    "نيو_4_ج_ابي_URI_ستشيم_NEO4J": "neo4j.api.URI_SCHEME_NEO4J",
+    "نيو_4_ج_ابي_URI_ستشيم_NEO4J_SELF_سيجنيد_سيرتيفيكات": "neo4j.api.URI_SCHEME_NEO4J_SELF_SIGNED_CERTIFICATE",
+    "نيو_4_ج_ابي_URI_ستشيم_NEO4J_سيكور": "neo4j.api.URI_SCHEME_NEO4J_SECURE",
+    "نيو_4_ج_ابي_WRITE_اكسيس": "neo4j.api.WRITE_ACCESS",
+    "نيو_4_ج_ابي_سيستيم_داتاباس": "neo4j.api.SYSTEM_DATABASE",
+    "نيو_4_ج_سيستيم_داتاباس": "neo4j.SYSTEM_DATABASE",
+    "نيو_4_ج_فيكتور_فيكتور_D_نوع_F32": "neo4j.vector.VectorDType.F32",
+    "نيو_4_ج_فيكتور_فيكتور_D_نوع_F64": "neo4j.vector.VectorDType.F64",
+    "نيو_4_ج_فيكتور_فيكتور_D_نوع_I16": "neo4j.vector.VectorDType.I16",
+    "نيو_4_ج_فيكتور_فيكتور_D_نوع_I32": "neo4j.vector.VectorDType.I32",
+    "نيو_4_ج_فيكتور_فيكتور_D_نوع_I64": "neo4j.vector.VectorDType.I64",
+    "نيو_4_ج_فيكتور_فيكتور_D_نوع_I8": "neo4j.vector.VectorDType.I8",
+    "نيو_4_ج_فيكتور_فيكتور_ينديان_BIG": "neo4j.vector.VectorEndian.BIG",
+    "نيو_4_ج_فيكتور_فيكتور_ينديان_ليتل": "neo4j.vector.VectorEndian.LITTLE",
+    "نيو_4_ج_وقت_MAX_INT64": "neo4j.time.MAX_INT64",
+    "نيو_4_ج_وقت_MAX_YEAR": "neo4j.time.MAX_YEAR",
+    "نيو_4_ج_وقت_MIN_INT64": "neo4j.time.MIN_INT64",
+    "نيو_4_ج_وقت_MIN_YEAR": "neo4j.time.MIN_YEAR",
+    "نيو_4_ج_يكسيبتيونس_جقل_خطأ_كلاسيفيكاتيون_ترانسينت_ERROR": "neo4j.exceptions.GqlErrorClassification.TRANSIENT_ERROR",
+    "نيو_4_ج_يكسيبتيونس_جقل_خطأ_كلاسيفيكاتيون_داتاباس_ERROR": "neo4j.exceptions.GqlErrorClassification.DATABASE_ERROR",
+    "نيو_4_ج_يكسيبتيونس_جقل_خطأ_كلاسيفيكاتيون_كلينت_ERROR": "neo4j.exceptions.GqlErrorClassification.CLIENT_ERROR",
+    "نيو_4_ج_يكسيبتيونس_جقل_خطأ_كلاسيفيكاتيون_ونكنون": "neo4j.exceptions.GqlErrorClassification.UNKNOWN",
+}
+
+IMPORT_MODULES = ['neo4j', 'neo4j.api', 'neo4j.debug', 'neo4j.exceptions', 'neo4j.graph', 'neo4j.spatial', 'neo4j.time', 'neo4j.vector', 'neo4j.warnings']
+IMPORT_CHECK = r"(?<![\w.])(?:neo4j)\."
+IMPORT_STATEMENT = "import " + ", ".join(IMPORT_MODULES)
+
+NEO4J_RUST_EXT_HELP = [
+    "# neo4j_rust_ext - مكتبة neo4j للغة APL",
+]
+
+_NEO4J_RUST_EXT_TOKEN = re.compile(
+    r"(?P<dot>\.)?"
+    r"(?P<word>(?!\d)[\w\u064B-\u065F\u0670]+)"
+    r"(?P<open>\s*\()?"
+)
+
+USER_NAMES = set()
+
+
+def _neo4j_rust_ext_replace(match):
+    dot = match.group("dot")
+    word = match.group("word")
+    open_paren = match.group("open")
+    if word in USER_NAMES:
+        return match.group(0)
+    if dot:
+        return match.group(0)
+    if word in NEO4J_RUST_EXT_CONSTS:
+        return NEO4J_RUST_EXT_CONSTS[word]
+    if word in NEO4J_RUST_EXT_FUNCS:
+        return NEO4J_RUST_EXT_FUNCS[word] + (open_paren or "")
+    return match.group(0)
+
+
+def NEO4J_RUST_EXT_SUBSTITUTE(text):
+    """يترجم كلمات المكتبة في نص واحد ويُرجع المترجم."""
+    if not text:
+        return text
+    return _NEO4J_RUST_EXT_TOKEN.sub(_neo4j_rust_ext_replace, text)
